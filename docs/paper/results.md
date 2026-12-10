@@ -111,6 +111,11 @@ quoted [−6, +44] with no script behind it; it is close to the unpaired scheme.
   open base**. Keep the from-scratch model as the tiny/fast/ownable option, but it needs
   distillation or far more data to generalize.
 
+**Seed variance (retrained, `docs/checkpoint.md`):** the reported checkpoint was not committed.
+Retraining with the documented recipe for seeds 0–3 gives 69.5 ± 0.9% in-distribution and
+29.1 ± 4.7% held-out (range 23.6–34.5%), with a drop of 40.4 ± 3.9 pts. The in-distribution
+win and the large drop are stable across seeds; the held-out number is the noisy one.
+
 **Statistical caveat:** at n=55 the three OOD scores (36.4 / 32.7 / 27.3) are not separated by
 any paired test. The robust claims are the in-distribution win and the from-scratch model's drop.
 A larger, **human-authored** OOD set is the next rigor step.

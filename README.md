@@ -75,7 +75,9 @@ make summarize      # aggregate results/ -> leaderboard
 The architecture flags matter: `scratch.train`'s defaults build the ~2.4M-parameter
 TinyShakespeare demo model (6 × 192, context 128), not DCSLM. The harness calls write to
 `results/dcslm__out__ckpt.pt/`, overwriting the committed runs, so `git diff results/` shows
-how close a retrain gets.
+how close a retrain gets. The original checkpoint was never committed. A retrain with this
+recipe gets 70.3% / 34.5% (seed 0); across seeds 0–3 it gets 69.5 ± 0.9% / 29.1 ± 4.7%. See
+[`docs/checkpoint.md`](docs/checkpoint.md) for SHA-256s and per-seed results.
 On a Mac: `python tools/gen_appintents.py && swift test --package-path apple/DeviceControlKit`,
 `python tools/export_coreml.py` for the Core ML model, then open `apple/DeviceControlApp` in Xcode.
 
@@ -105,7 +107,8 @@ split**, a **contamination gate**, determinism + run manifests, and **CI on ever
 | [`model-card.md`](docs/paper/model-card.md) · [`provenance.md`](docs/paper/provenance.md) | Model card; what's from scratch. |
 
 ## Honest limitations
-- OOD generalization gap (from-scratch model); small held-out set (n=55): the held-out
+- OOD generalization gap (from-scratch model), which holds across 4 retraining seeds (held-out
+  23.6–34.5%, in-distribution 68.8–70.3%); small held-out set (n=55): the held-out
   comparison is a tie, and the difference between the models' drops is borderline (paired
   bootstrap CI [+0.3, +38], lower end at zero within bootstrap noise). `read_query` = 0% by design. English-only. On-device execution controllers and
   Core ML export are validated by structure/CI but finalized on a Mac (they need Apple SDKs).
