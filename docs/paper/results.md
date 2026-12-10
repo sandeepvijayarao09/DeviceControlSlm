@@ -7,7 +7,9 @@ Apple Silicon) are pending. These are seed-set numbers (N=64); v1.0 (≥500) is 
 Dataset hash: `cf1ed9dcd23ebc0f` · reproduce with `make eval MODEL=... && make summarize`.
 
 ## Fine-tuning result (RQ4) — the headline
-A **250-example LoRA** (Qwen2.5-0.5B, rank 16, trained on CPU here in ~45 min) nearly **doubles
+A **250-example LoRA** (Qwen2.5-0.5B, rank 16, one epoch on 250 per-assistant-turn training pairs
+from the first 101 conversations of the 2,208-conversation SFT train split, `--max-examples 250`;
+trained on CPU here in ~45 min) nearly **doubles
 task success** and, most importantly, **cracks the two categories the base scored 0% on**:
 
 | Category | base 0.5B | **fine-tuned 0.5B** | Δ |
