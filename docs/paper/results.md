@@ -81,8 +81,19 @@ Paired tests on the same tasks (exact McNemar, `bench/stats.py`), DCSLM vs fine-
 in-distribution 43 vs 33 of 64 (only-DCSLM 12, only-Qwen 2, **p = 0.013**); held-out 18 vs 20 of
 55 (only-DCSLM 9, only-Qwen 11, **p = 0.82**). Each model's drop from in-distribution to held-out
 (Fisher exact): DCSLM 43/64 to 18/55, **p = 0.0002**; Qwen-ft 33/64 to 20/55, p = 0.14; Qwen base
-19/64 to 15/55, p = 0.84. DCSLM's drop minus Qwen-ft's drop: +19 points, bootstrap 95% CI
-[−6, +44].
+19/64 to 15/55, p = 0.84. DCSLM's drop minus Qwen-ft's drop: +19.3 points. Bootstrap 95% CIs
+from `scripts/drop_difference_ci.py` (10,000 resamples, seed 0, percentile; the resampling unit
+is the task, and the two splits are always resampled separately because they are different
+tasks):
+
+| Scheme | What is resampled | 95% CI (points) |
+| --- | --- | --- |
+| **paired** (reported) | one resample of task indices per split, shared by both models (keeps the pairing, as McNemar does) | **[+0.3, +38.2]** |
+| unpaired | each of the four (model, split) vectors resampled independently (ignores the pairing) | [−4.7, +43.7] |
+
+The paired lower bound sits on zero within Monte-Carlo noise (−0.2 to +0.3 across seeds 0–4), so
+the gap between the drops is **borderline**, not established. (Earlier versions of this page
+quoted [−6, +44] with no script behind it; it is close to the unpaired scheme.)
 
 **Reading this honestly:**
 - **The in-distribution lead disappears out-of-distribution.** In-distribution the from-scratch
@@ -91,7 +102,7 @@ in-distribution 43 vs 33 of 64 (only-DCSLM 12, only-Qwen 2, **p = 0.013**); held
   "overtakes" here; at n=55 that difference is noise.
 - **Only the from-scratch model's drop is clearly real** (−34, p = 0.0002). The fine-tuned base
   (−15) and base (−2) drops are not significant, and the ordering of the drops is suggestive, not
-  established. Pretraining is the most plausible source of robustness, but this set cannot prove it.
+  established (the paired CI of the DCSLM-minus-Qwen-ft gap has its lower end at zero). Pretraining is the most plausible source of robustness, but this set cannot prove it.
 - **Diversification helped but didn't close the gap.** Tripling phrasing diversity + adding
   indirect intents (P1/P2) cost some in-distribution accuracy (an earlier, uncommitted run scored
   about 75%; the committed run is 67.2%) for only a few OOD points — evidence

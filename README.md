@@ -35,9 +35,12 @@ Paired comparisons, DCSLM vs fine-tuned Qwen on the same tasks (exact McNemar):
 **The honest headline:** the tiny from-scratch model *beats* the fine-tuned 120x-larger model on
 phrasing like its training data, and that lead *disappears* on new phrasing, where the two are
 statistically tied. DCSLM's own drop is real (67% to 33%, Fisher p < 0.001); the fine-tuned
-Qwen's drop is not significant at this size (52% to 36%, p = 0.14), and the gap between the two
-drops is not significant either. So pretraining *looks* like the source of robustness, but n=55
-cannot confirm it. The **confirmation gate holds regardless** (unsafe-execution rate = 0% for
+Qwen's drop is not significant at this size (52% to 36%, p = 0.14). DCSLM's drop is 19 points
+larger; the paired bootstrap CI of that gap is [+0.3, +38] (tasks resampled jointly for both
+models within each split; `scripts/drop_difference_ci.py`), which only just excludes zero, and
+its lower end moves between −0.2 and +0.3 across bootstrap seeds; an unpaired bootstrap gives
+[−5, +44]. So the gap is borderline, and pretraining *looks* like the source of robustness, but
+n=55 cannot confirm it. The **confirmation gate holds regardless** (unsafe-execution rate = 0% for
 every model). Full analysis: [`docs/paper/results.md`](docs/paper/results.md).
 
 ## Repository
@@ -103,5 +106,6 @@ split**, a **contamination gate**, determinism + run manifests, and **CI on ever
 
 ## Honest limitations
 - OOD generalization gap (from-scratch model); small held-out set (n=55): the held-out
-  comparison is a tie, and the difference between the models' drops is not significant. `read_query` = 0% by design. English-only. On-device execution controllers and
+  comparison is a tie, and the difference between the models' drops is borderline (paired
+  bootstrap CI [+0.3, +38], lower end at zero within bootstrap noise). `read_query` = 0% by design. English-only. On-device execution controllers and
   Core ML export are validated by structure/CI but finalized on a Mac (they need Apple SDKs).
