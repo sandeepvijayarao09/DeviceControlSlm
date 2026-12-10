@@ -60,13 +60,19 @@ make test           # agent-core + benchmark unit tests
 make gold           # gold-replay both splits (every task passes its own checker)
 make contamination  # train/test leakage gate (0 leaks)
 
-# the from-scratch device SLM, end to end (CPU):
-python -m dcslm.gen_corpus --n 40000          # build the corpus
-python -m scratch.train --data dcslm/data/corpus.txt --out dcslm/out --iters 5000
-python -m bench.harness --backend scratch --model dcslm/out/ckpt.pt                    # in-dist
-python -m bench.harness --backend scratch --model dcslm/out/ckpt.pt --tasks-dir bench/tasks_ood
+# the from-scratch device SLM, end to end (CPU; same as `bash scripts/train_dcslm.sh`):
+python -m dcslm.gen_corpus --n 40000 --seed 0   # 40,000 examples, 30,794 unique prompts
+python -m scratch.train --data dcslm/data/corpus.txt --out dcslm/out --iters 5000 \
+    --n-layer 6 --n-head 8 --n-kv-head 2 --n-embd 256 --block-size 160 --seed 0   # 4.15M params
+python -m bench.harness --backend scratch --model dcslm/out/ckpt.pt --max-steps 6 --tag scratch  # in-dist
+python -m bench.harness --backend scratch --model dcslm/out/ckpt.pt --max-steps 6 --tag ood \
+    --tasks-dir bench/tasks_ood                                                     # held-out
 make summarize      # aggregate results/ -> leaderboard
 ```
+The architecture flags matter: `scratch.train`'s defaults build the ~2.4M-parameter
+TinyShakespeare demo model (6 × 192, context 128), not DCSLM. The harness calls write to
+`results/dcslm__out__ckpt.pt/`, overwriting the committed runs, so `git diff results/` shows
+how close a retrain gets.
 On a Mac: `python tools/gen_appintents.py && swift test --package-path apple/DeviceControlKit`,
 `python tools/export_coreml.py` for the Core ML model, then open `apple/DeviceControlApp` in Xcode.
 

@@ -19,6 +19,11 @@ doubles as documentation of how that model works:
 | Params | ~2.4M | ~490M | **~200× smaller** |
 | Pretraining data | ~1 MB (TinyShakespeare) | **~18,000,000 MB** | **~18M× less** |
 
+These are the `scratch.train` **defaults**, i.e. the TinyShakespeare demo. The device-control
+model DCSLM reuses this code at a different size (6 × 256, 8 query / 2 KV heads, context 160,
+4.15M params); train it with `make dcslm-train` / `scripts/train_dcslm.sh`, not with the
+defaults.
+
 ## Run it
 ```bash
 make scratch-train      # pretrain ~2.4M params on CPU (~25 min); prints a sample

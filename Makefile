@@ -3,7 +3,7 @@
 
 export PYTHONPATH := $(CURDIR):$(CURDIR)/python
 
-.PHONY: help seed gold test eval eval-mlx summarize ft-data ft-train scratch-train ood contamination appintents
+.PHONY: help seed gold test eval eval-mlx summarize ft-data ft-train scratch-train dcslm-train drop-ci ood contamination appintents
 
 help:
 	@echo "make seed       - (re)generate the seed benchmark JSONL"
@@ -14,6 +14,8 @@ help:
 	@echo "make summarize  - aggregate results/ into a leaderboard"
 	@echo "make ft-data    - generate the LoRA fine-tuning dataset (no GPU)"
 	@echo "make ft-train   - fine-tune + eval candidate bases (Apple Silicon only)"
+	@echo "make dcslm-train - train + eval the reported ~4.1M DCSLM (CPU)"
+	@echo "make drop-ci    - bootstrap CI for the DCSLM vs Qwen-ft drop difference"
 
 seed:
 	python3 -m bench.build_seed
@@ -50,5 +52,13 @@ contamination:
 appintents:
 	python3 tools/gen_appintents.py
 
+# ~2.4M-param TinyShakespeare demo (scratch/README.md); NOT the DCSLM device model.
 scratch-train:
 	python3 -m scratch.train --iters 3000 --eval-every 250
+
+# The reported ~4.1M DCSLM (6 x 256, 8q/2kv heads, ctx 160) on the 40k corpus.
+dcslm-train:
+	bash scripts/train_dcslm.sh
+
+drop-ci:
+	python3 scripts/drop_difference_ci.py

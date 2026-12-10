@@ -96,6 +96,12 @@ example boundaries. The **same** framing is used at inference.
 - **Why diversity dominates:** the model can only answer phrasings whose *shape* it has seen.
   Every additional surface form widens the in-distribution cone. This is the main knob for
   quality and the main limitation (see §8).
+- **Exact training command** (`scripts/train_dcslm.sh`): `python -m scratch.train --data
+  dcslm/data/corpus.txt --out dcslm/out --iters 5000 --n-layer 6 --n-head 8 --n-kv-head 2
+  --n-embd 256 --block-size 160 --seed 0` (AdamW lr 3e-3 with cosine decay, batch 32: the
+  `scratch.train` defaults). The architecture flags are required: the bare defaults build the
+  ~2.4M-parameter TinyShakespeare demo (6 × 192, context 128). Instantiating this config on the
+  75-character vocabulary gives 4,131,328 non-embedding / 4,150,528 total parameters (the 2.4M defaults give 2,378,112 total).
 - **Hardware:** trains on CPU in ~30 min (char-level, short sequences).
 
 ## 6. Runtime / inference design
