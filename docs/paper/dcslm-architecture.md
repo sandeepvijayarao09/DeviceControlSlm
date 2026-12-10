@@ -85,12 +85,23 @@ example boundaries. The **same** framing is used at inference.
 ## 5. Training design
 - **Objective:** next-token prediction (the same objective that trains every LLM), on the
   request→DSL corpus. The corpus *is* the pretraining — there is no separate general-text phase.
-- **Corpus** (`dcslm/gen_corpus.py`): ~16k examples, ~13k unique prompts, heavy phrasing
-  diversity per command (synonyms, politeness, word order, capitalization). Mixture ≈ 35%
-  compositional / 43% single / 8% clarify / 8% refuse / 4% read.
+- **Corpus** (`dcslm/gen_corpus.py --n 40000 --seed 0`, the defaults): 40,000 examples,
+  30,794 unique prompts, 75 distinct characters, heavy phrasing diversity per command (synonyms,
+  politeness, word order, capitalization, indirect intents). Sampling mixture ≈ 35%
+  compositional / 43% single / 8% clarify / 8% refuse / 6% read (before the repeat cap and the
+  contamination filter). This is the corpus behind the reported 67.2% / 32.7% model. The first
+  version of the generator (commit `ada32e6`) defaulted to 16k examples (about 12–13k unique prompts,
+  no indirect intents); P1 (`001b641`) raised it to 40k, and no reported number uses the 16k
+  corpus.
 - **Why diversity dominates:** the model can only answer phrasings whose *shape* it has seen.
   Every additional surface form widens the in-distribution cone. This is the main knob for
   quality and the main limitation (see §8).
+- **Exact training command** (`scripts/train_dcslm.sh`): `python -m scratch.train --data
+  dcslm/data/corpus.txt --out dcslm/out --iters 5000 --n-layer 6 --n-head 8 --n-kv-head 2
+  --n-embd 256 --block-size 160 --seed 0` (AdamW lr 3e-3 with cosine decay, batch 32: the
+  `scratch.train` defaults). The architecture flags are required: the bare defaults build the
+  ~2.4M-parameter TinyShakespeare demo (6 × 192, context 128). Instantiating this config on the
+  75-character vocabulary gives 4,131,328 non-embedding / 4,150,528 total parameters (the 2.4M defaults give 2,378,112 total).
 - **Hardware:** trains on CPU in ~30 min (char-level, short sequences).
 
 ## 6. Runtime / inference design

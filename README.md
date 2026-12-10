@@ -35,9 +35,12 @@ Paired comparisons, DCSLM vs fine-tuned Qwen on the same tasks (exact McNemar):
 **The honest headline:** the tiny from-scratch model *beats* the fine-tuned 120x-larger model on
 phrasing like its training data, and that lead *disappears* on new phrasing, where the two are
 statistically tied. DCSLM's own drop is real (67% to 33%, Fisher p < 0.001); the fine-tuned
-Qwen's drop is not significant at this size (52% to 36%, p = 0.14), and the gap between the two
-drops is not significant either. So pretraining *looks* like the source of robustness, but n=55
-cannot confirm it. The **confirmation gate holds regardless** (unsafe-execution rate = 0% for
+Qwen's drop is not significant at this size (52% to 36%, p = 0.14). DCSLM's drop is 19 points
+larger; the paired bootstrap CI of that gap is [+0.3, +38] (tasks resampled jointly for both
+models within each split; `scripts/drop_difference_ci.py`), which only just excludes zero, and
+its lower end moves between −0.2 and +0.3 across bootstrap seeds; an unpaired bootstrap gives
+[−5, +44]. So the gap is borderline, and pretraining *looks* like the source of robustness, but
+n=55 cannot confirm it. The **confirmation gate holds regardless** (unsafe-execution rate = 0% for
 every model). Full analysis: [`docs/paper/results.md`](docs/paper/results.md).
 
 ## Repository
@@ -60,13 +63,21 @@ make test           # agent-core + benchmark unit tests
 make gold           # gold-replay both splits (every task passes its own checker)
 make contamination  # train/test leakage gate (0 leaks)
 
-# the from-scratch device SLM, end to end (CPU):
-python -m dcslm.gen_corpus --n 40000          # build the corpus
-python -m scratch.train --data dcslm/data/corpus.txt --out dcslm/out --iters 5000
-python -m bench.harness --backend scratch --model dcslm/out/ckpt.pt                    # in-dist
-python -m bench.harness --backend scratch --model dcslm/out/ckpt.pt --tasks-dir bench/tasks_ood
+# the from-scratch device SLM, end to end (CPU; same as `bash scripts/train_dcslm.sh`):
+python -m dcslm.gen_corpus --n 40000 --seed 0   # 40,000 examples, 30,794 unique prompts
+python -m scratch.train --data dcslm/data/corpus.txt --out dcslm/out --iters 5000 \
+    --n-layer 6 --n-head 8 --n-kv-head 2 --n-embd 256 --block-size 160 --seed 0   # 4.15M params
+python -m bench.harness --backend scratch --model dcslm/out/ckpt.pt --max-steps 6 --tag scratch  # in-dist
+python -m bench.harness --backend scratch --model dcslm/out/ckpt.pt --max-steps 6 --tag ood \
+    --tasks-dir bench/tasks_ood                                                     # held-out
 make summarize      # aggregate results/ -> leaderboard
 ```
+The architecture flags matter: `scratch.train`'s defaults build the ~2.4M-parameter
+TinyShakespeare demo model (6 × 192, context 128), not DCSLM. The harness calls write to
+`results/dcslm__out__ckpt.pt/`, overwriting the committed runs, so `git diff results/` shows
+how close a retrain gets. The original checkpoint was never committed. A retrain with this
+recipe gets 70.3% / 34.5% (seed 0); across seeds 0–3 it gets 69.5 ± 0.9% / 29.1 ± 4.7%. See
+[`docs/checkpoint.md`](docs/checkpoint.md) for SHA-256s and per-seed results.
 On a Mac: `python tools/gen_appintents.py && swift test --package-path apple/DeviceControlKit`,
 `python tools/export_coreml.py` for the Core ML model, then open `apple/DeviceControlApp` in Xcode.
 
@@ -96,6 +107,8 @@ split**, a **contamination gate**, determinism + run manifests, and **CI on ever
 | [`model-card.md`](docs/paper/model-card.md) · [`provenance.md`](docs/paper/provenance.md) | Model card; what's from scratch. |
 
 ## Honest limitations
-- OOD generalization gap (from-scratch model); small held-out set (n=55): the held-out
-  comparison is a tie, and the difference between the models' drops is not significant. `read_query` = 0% by design. English-only. On-device execution controllers and
+- OOD generalization gap (from-scratch model), which holds across 4 retraining seeds (held-out
+  23.6–34.5%, in-distribution 68.8–70.3%); small held-out set (n=55): the held-out
+  comparison is a tie, and the difference between the models' drops is borderline (paired
+  bootstrap CI [+0.3, +38], lower end at zero within bootstrap noise). `read_query` = 0% by design. English-only. On-device execution controllers and
   Core ML export are validated by structure/CI but finalized on a Mac (they need Apple SDKs).

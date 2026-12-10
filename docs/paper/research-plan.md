@@ -94,7 +94,9 @@ asking). Pipeline in `finetune/`:
 - **Data** (`gen_data.py`, no GPU): synthetic SFT trajectories in MLX chat format, using the
   *same* prompt/tool formatting as inference (no train/inference skew), with gold trajectories
   **rolled out through the sandbox** so multi-step examples teach act→observe→act→finish.
-  **Contamination-controlled** against every benchmark prompt/paraphrase. ~2.4k examples,
+  **Contamination-controlled** against every benchmark prompt/paraphrase. ~2.4k conversations
+  generated (2,208 train / 192 valid); the reported Qwen2.5-0.5B LoRA used only 250
+  per-assistant-turn pairs of it (`--max-examples 250`, see `finetune/README.md`). Generated mix
   ~49% compositional / 27% single·read·comms / 14% refuse / 10% clarify; every gold action turn
   is verified to parse + validate.
 - **Train/compare** (`train_and_eval.sh`, Apple Silicon): LoRA-fine-tune and fuse three

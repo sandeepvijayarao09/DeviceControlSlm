@@ -43,7 +43,7 @@ Mac; the MLX path produces the quantized on-device artifact.
 ```bash
 pip install torch transformers peft datasets
 python -m finetune.train_hf --model Qwen/Qwen2.5-0.5B-Instruct \
-    --out finetune/merged/qwen0.5b-ft --max-examples 2500 --max-seq-len 1200
+    --out finetune/merged/qwen0.5b-ft --max-examples 250 --max-seq-len 1200
 python -m bench.harness --backend hf --model finetune/merged/qwen0.5b-ft --tag ft
 python -m bench.summarize        # base vs ft, side by side
 ```
@@ -51,6 +51,19 @@ Each chat example is expanded into per-assistant-turn `(prompt, completion)` pai
 prompt masked, so every decision — including the *later* steps of a compositional trajectory —
 is supervised. `--max-seq-len 1200` fits every example (p99≈1072 tok), so tool definitions are
 never truncated out of the prompt.
+
+**Size of the reported Qwen2.5-0.5B fine-tune (51.6% / 36.4%).** It was trained on **250
+training pairs** (`--max-examples 250`), not on the whole SFT set. `--max-examples` counts
+per-assistant-turn `(prompt, completion)` pairs, not conversations: with seed 0, 250 pairs come
+from the first 101 of the 2,208 shuffled training conversations (`make ft-data` writes 2,400
+conversations: 2,208 train / 192 valid, 5,859 assistant-turn pairs in train). One epoch at
+batch 1 × grad-accum 8 is about 31 optimizer steps. Evidence: the result commit (`1c503b7`)
+records a "250-example LoRA ... trained on CPU in ~45 min" (the only record written at run
+time), and the commit history leaves under an hour between adding `train_hf.py` (`88e99fe`) and
+the start of the fine-tuned eval, which fits ~250 pairs of up to ~1k tokens through a 0.5B model
+on a 4-thread CPU but is implausibly short for 2,000–2,500 pairs (8–10x more compute). The `train_hf.py` default (2,000) and the
+earlier `--max-examples 2500` in this README were never the reported configuration. The run's
+full command line was not logged, so the other flags above are the documented defaults.
 
 ## Train + evaluate (on an Apple Silicon Mac)
 ```bash

@@ -8,7 +8,8 @@ Following Mitchell et al., "Model Cards for Model Reporting" (2019).
   RoPE, grouped-query attention (8 query / 2 KV heads), SwiGLU, tied embeddings.
 - **Size:** ~4.1M parameters; 6 layers × 256 dim; char-level tokenizer (~75 chars); context 160.
 - **Training:** next-token prediction from random initialization on a synthetic device-control
-  corpus; ~5k iterations on CPU. No pretrained weights (see `provenance.md`).
+  corpus; 5,000 iterations on CPU (`scripts/train_dcslm.sh`). No pretrained weights (see
+  `provenance.md`).
 - **Dependency:** PyTorch (training) / Core ML (on-device inference).
 - **Version / owner:** research prototype, this repository.
 - **License:** intended permissive (code); the model is trained solely on our own synthetic data.
@@ -43,7 +44,8 @@ Following Mitchell et al., "Model Cards for Model Reporting" (2019).
 verified zero leakage vs. training via `tools/check_contamination.py`).
 
 ## Training data
-~40k synthetic (request → DSL) examples from `dcslm/gen_corpus.py`: diverse phrasings + indirect
+40,000 synthetic (request → DSL) examples (30,794 unique prompts) from
+`python -m dcslm.gen_corpus --n 40000 --seed 0`: diverse phrasings + indirect
 intents across the command catalog. Fully synthetic, no PII, no scraped data.
 
 ## Ethical considerations

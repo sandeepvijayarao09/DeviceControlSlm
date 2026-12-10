@@ -12,7 +12,11 @@ on every decision — including the later steps of a compositional trajectory
 (act -> observe -> ACT -> ... -> finish), which is exactly the base's weak spot.
 
     python -m finetune.train_hf --model Qwen/Qwen2.5-0.5B-Instruct \
-        --data finetune/data --out finetune/merged/qwen0.5b --max-examples 2000
+        --data finetune/data --out finetune/merged/qwen0.5b --max-examples 250
+
+The reported Qwen2.5-0.5B fine-tune used --max-examples 250 (per-assistant-turn
+pairs, not conversations); the default of 2000 is NOT the reported setting.
+See finetune/README.md.
 """
 from __future__ import annotations
 

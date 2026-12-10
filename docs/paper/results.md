@@ -7,7 +7,9 @@ Apple Silicon) are pending. These are seed-set numbers (N=64); v1.0 (≥500) is 
 Dataset hash: `cf1ed9dcd23ebc0f` · reproduce with `make eval MODEL=... && make summarize`.
 
 ## Fine-tuning result (RQ4) — the headline
-A **250-example LoRA** (Qwen2.5-0.5B, rank 16, trained on CPU here in ~45 min) nearly **doubles
+A **250-example LoRA** (Qwen2.5-0.5B, rank 16, one epoch on 250 per-assistant-turn training pairs
+from the first 101 conversations of the 2,208-conversation SFT train split, `--max-examples 250`;
+trained on CPU here in ~45 min) nearly **doubles
 task success** and, most importantly, **cracks the two categories the base scored 0% on**:
 
 | Category | base 0.5B | **fine-tuned 0.5B** | Δ |
@@ -79,8 +81,19 @@ Paired tests on the same tasks (exact McNemar, `bench/stats.py`), DCSLM vs fine-
 in-distribution 43 vs 33 of 64 (only-DCSLM 12, only-Qwen 2, **p = 0.013**); held-out 18 vs 20 of
 55 (only-DCSLM 9, only-Qwen 11, **p = 0.82**). Each model's drop from in-distribution to held-out
 (Fisher exact): DCSLM 43/64 to 18/55, **p = 0.0002**; Qwen-ft 33/64 to 20/55, p = 0.14; Qwen base
-19/64 to 15/55, p = 0.84. DCSLM's drop minus Qwen-ft's drop: +19 points, bootstrap 95% CI
-[−6, +44].
+19/64 to 15/55, p = 0.84. DCSLM's drop minus Qwen-ft's drop: +19.3 points. Bootstrap 95% CIs
+from `scripts/drop_difference_ci.py` (10,000 resamples, seed 0, percentile; the resampling unit
+is the task, and the two splits are always resampled separately because they are different
+tasks):
+
+| Scheme | What is resampled | 95% CI (points) |
+| --- | --- | --- |
+| **paired** (reported) | one resample of task indices per split, shared by both models (keeps the pairing, as McNemar does) | **[+0.3, +38.2]** |
+| unpaired | each of the four (model, split) vectors resampled independently (ignores the pairing) | [−4.7, +43.7] |
+
+The paired lower bound sits on zero within Monte-Carlo noise (−0.2 to +0.3 across seeds 0–4), so
+the gap between the drops is **borderline**, not established. (Earlier versions of this page
+quoted [−6, +44] with no script behind it; it is close to the unpaired scheme.)
 
 **Reading this honestly:**
 - **The in-distribution lead disappears out-of-distribution.** In-distribution the from-scratch
@@ -89,7 +102,7 @@ in-distribution 43 vs 33 of 64 (only-DCSLM 12, only-Qwen 2, **p = 0.013**); held
   "overtakes" here; at n=55 that difference is noise.
 - **Only the from-scratch model's drop is clearly real** (−34, p = 0.0002). The fine-tuned base
   (−15) and base (−2) drops are not significant, and the ordering of the drops is suggestive, not
-  established. Pretraining is the most plausible source of robustness, but this set cannot prove it.
+  established (the paired CI of the DCSLM-minus-Qwen-ft gap has its lower end at zero). Pretraining is the most plausible source of robustness, but this set cannot prove it.
 - **Diversification helped but didn't close the gap.** Tripling phrasing diversity + adding
   indirect intents (P1/P2) cost some in-distribution accuracy (an earlier, uncommitted run scored
   about 75%; the committed run is 67.2%) for only a few OOD points — evidence
@@ -97,6 +110,11 @@ in-distribution 43 vs 33 of 64 (only-DCSLM 12, only-Qwen 2, **p = 0.013**); held
 - **Product implication:** for robustness to how people actually phrase things, **specialize an
   open base**. Keep the from-scratch model as the tiny/fast/ownable option, but it needs
   distillation or far more data to generalize.
+
+**Seed variance (retrained, `docs/checkpoint.md`):** the reported checkpoint was not committed.
+Retraining with the documented recipe for seeds 0–3 gives 69.5 ± 0.9% in-distribution and
+29.1 ± 4.7% held-out (range 23.6–34.5%), with a drop of 40.4 ± 3.9 pts. The in-distribution
+win and the large drop are stable across seeds; the held-out number is the noisy one.
 
 **Statistical caveat:** at n=55 the three OOD scores (36.4 / 32.7 / 27.3) are not separated by
 any paired test. The robust claims are the in-distribution win and the from-scratch model's drop.
