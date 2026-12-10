@@ -43,7 +43,8 @@ Following Mitchell et al., "Model Cards for Model Reporting" (2019).
 verified zero leakage vs. training via `tools/check_contamination.py`).
 
 ## Training data
-~40k synthetic (request → DSL) examples from `dcslm/gen_corpus.py`: diverse phrasings + indirect
+40,000 synthetic (request → DSL) examples (30,794 unique prompts) from
+`python -m dcslm.gen_corpus --n 40000 --seed 0`: diverse phrasings + indirect
 intents across the command catalog. Fully synthetic, no PII, no scraped data.
 
 ## Ethical considerations

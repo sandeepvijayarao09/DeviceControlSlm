@@ -15,7 +15,11 @@ Each corpus line is:  \x01<request>\x02<dsl>\x03\n
 learns the example boundaries. The same delimiters are used by dcslm/backend.py
 at inference.
 
-    python -m dcslm.gen_corpus --n 16000 --out dcslm/data/corpus.txt
+    python -m dcslm.gen_corpus --n 40000 --out dcslm/data/corpus.txt   # the corpus behind the reported model
+
+With --n 40000 --seed 0 (the defaults) this writes 40,000 lines, 30,794 unique
+prompts, 75 distinct characters. (The original 16k-line corpus of commit ada32e6
+predates the P1 diversification and is not the corpus of any reported result.)
 """
 from __future__ import annotations
 
